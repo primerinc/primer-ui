@@ -285,6 +285,22 @@ The adapter currently configured in `astro.config.mjs` is `@astrojs/node` (`mode
 
 As of 2026-07-22, staying on `localhost` intentionally (Primer component work + Lock 8 Partners demo prep) — do not swap the adapter or otherwise treat this as urgent until an actual deploy is imminent.
 
+### Launch code (ported from Forte, 2026-12-01)
+
+Host-neutral pieces of Forte's launch, so every client starts launch-ready. The Netlify-only parts (CDN cache headers, the cache-clearing Storyblok webhook, `netlify.toml` old-domain 301s) stay per client; copy them from `Forte-Platform/forte` once a client's host is Netlify. The `site-launch-cutover` and `redirect-map-reconcile` skills (in `~/.claude/skills`) walk through launch day and loading an SEO redirect map.
+
+- **Drafts until launch** (`src/lib/content-version.ts`): every Storyblok fetch uses `contentVersion(Astro.url)`, never a hard-coded `version`. Drafts show until `CONTENT_VERSION=published` is set in the host's env and the site redeploys.
+- **Only a genuine Visual Editor request sees drafts after launch.** `isEditorRequest` checks the editor's signed `_storyblok_tk` (sha1 of `space_id:preview_token:timestamp`, under 12 hours old). A hand-typed `?_storyblok=1` gets published content. Forte's client reported that hole on 2026-12-01. Set `STORYBLOK_SPACE_ID` in the env so links from other spaces are refused too. Storyblok's live-preview middleware runs for signed requests only.
+- **Every `?_storyblok` response** is `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow` (`editorHeaders` in `src/middleware.ts`). A client that adds CDN caching keeps the cache key to `page`, `_storyblok`, `p` and `page_id`, or `/?p=ID` gets the cached homepage.
+- **Redirects editors manage** (`src/lib/redirects.ts`, Storyblok › Datasources › a datasource with slug `redirects`, Name = old path, Value = new path). Each change is live within a minute, with no deploy. Without the datasource the site simply has no redirects.
+  - Exact entries win, matched regardless of case and trailing slash. The query string is kept.
+  - `/old/*` wildcards apply only where the site has no page of its own.
+  - Old WordPress ID links: an entry named `/?p=863` or `/?page_id=863`. The ID is dropped and utm and gclid are kept. Once any ID entry exists, an unknown ID on the homepage gets a 404 rather than the homepage (no soft 404s).
+  - `/<x>/page/N` goes to `/resources` (`PAGED_ARCHIVE_TO`) when nothing else matches.
+- **robots.txt** disallows everything on preview hosts: `*.netlify.app`, `*.vercel.app`, `*.pages.dev`, `*.onrender.com`, and any other hostname once `site` is set in `astro.config.mjs`.
+- **Canonical URLs drop the trailing slash**, matching the sitemap.
+- **Security headers:** `Referrer-Policy`, `Permissions-Policy`, and `frame-ancestors` limited to the site and `app.storyblok.com`.
+
 ---
 
 ## Style Dictionary version note

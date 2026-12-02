@@ -5,6 +5,7 @@
  * other page in this repo — see src/pages/[...slug].astro). Markup shared
  * with resources/[category].astro via ResourceArchive.astro.
  */
+import { contentVersion } from '../../lib/content-version';
 import { useStoryblokApi } from '@storyblok/astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ResourceArchive from '../../components/ResourceArchive.astro';
@@ -13,7 +14,7 @@ import { fetchResources } from '../../lib/resource-archive';
 const page = Number(Astro.url.searchParams.get('page') || '1');
 
 const api = useStoryblokApi();
-const { cards, total, perPage } = await fetchResources(api, { page });
+const { cards, total, perPage } = await fetchResources(api, { page, version: contentVersion(Astro.url) });
 const totalPages = Math.max(1, Math.ceil(total / perPage));
 ---
 

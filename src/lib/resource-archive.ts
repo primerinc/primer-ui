@@ -12,6 +12,7 @@
  * it's not forgotten, not done in this pass since it's a live-space schema
  * change, not just code.
  */
+import type { ContentVersion } from './content-version';
 import { deriveFallbackDescription, deriveFallbackImage } from './seo-fallback';
 
 export interface ResourceCategory {
@@ -81,13 +82,14 @@ const PER_PAGE = 12;
 /**
  * Fetches one page of published `resource` stories, newest first.
  * @param resourceType Filter to one resource_type, or omit for all categories.
+ * @param version      Draft or published content: pass contentVersion(Astro.url) (src/lib/content-version.ts).
  */
 export async function fetchResources(
   api: { get: (path: string, params: Record<string, unknown>) => Promise<{ data: { stories: RawResourceStory[] }; headers: Headers }> },
-  { resourceType, page = 1 }: { resourceType?: string; page?: number }
+  { resourceType, page = 1, version = 'draft' }: { resourceType?: string; page?: number; version?: ContentVersion }
 ): Promise<{ cards: ResourceCard[]; total: number; page: number; perPage: number }> {
   const params: Record<string, unknown> = {
-    version: 'draft',
+    version,
     content_type: 'resource',
     sort_by: 'first_published_at:desc',
     per_page: PER_PAGE,

@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { contentVersion } from '../lib/content-version';
 import { useStoryblokApi } from '@storyblok/astro';
 
 /**
@@ -34,7 +35,7 @@ export const GET: APIRoute = async ({ site, url }) => {
 
   while (true) {
     const { data } = await api.get('cdn/stories', {
-      version: 'draft',
+      version: contentVersion(url),
       per_page: perPage,
       page,
     });

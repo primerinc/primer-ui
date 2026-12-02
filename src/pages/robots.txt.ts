@@ -6,7 +6,20 @@ import type { APIRoute } from 'astro';
 export const GET: APIRoute = async ({ site, url }) => {
   const origin = site?.origin ?? url.origin;
 
-  const body = `User-agent: *
+  // Keep preview and staging hosts (client.netlify.app, pr-12--…, a Vercel or
+  // Cloudflare preview) out of search results. With `site` set in
+  // astro.config.mjs, any other hostname counts as a preview too. The real
+  // domain gets the normal rules.
+  const host = url.hostname.replace(/^www\./, '');
+  const isPreviewHost =
+    /\.(netlify\.app|vercel\.app|pages\.dev|onrender\.com)$/.test(host) ||
+    (site ? host !== site.hostname.replace(/^www\./, '') : false);
+
+  const body = isPreviewHost
+    ? `User-agent: *
+Disallow: /
+`
+    : `User-agent: *
 Allow: /
 
 Sitemap: ${origin}/sitemap.xml

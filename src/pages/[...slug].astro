@@ -1,4 +1,5 @@
 ---
+import { contentVersion } from '../lib/content-version';
 import { useStoryblokApi, getPayload } from '@storyblok/astro';
 import type { SbBlokData, ISbStoryData } from '@storyblok/astro';
 import StoryblokComponent from '@storyblok/astro/StoryblokComponent.astro';
@@ -51,7 +52,7 @@ if (!story) {
     // bridge doesn't apply it), which is why that component also resolves
     // defensively on its own.
     const { data } = await api.get(`cdn/stories/${slug}`, {
-      version: 'draft',
+      version: contentVersion(Astro.url),
       resolve_relations: 'testimonials.items',
     });
     story = data.story;
