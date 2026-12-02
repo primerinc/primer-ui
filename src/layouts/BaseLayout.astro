@@ -1,4 +1,5 @@
 ---
+import { contentVersion } from '../lib/content-version';
 import '../../tokens/dist/tokens.css';
 import { ClientRouter } from 'astro:transitions';
 import { useStoryblokApi } from '@storyblok/astro';
@@ -62,7 +63,10 @@ const {
   schemaNodes = [],
 } = Astro.props;
 
-const canonicalURL = canonicalUrl || (Astro.site ? new URL(Astro.url.pathname, Astro.site) : null);
+// The trailing slash is dropped, so /contact/ and /contact name one page, the
+// same address the sitemap lists. Old WordPress links often end in a slash.
+const canonicalPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const canonicalURL = canonicalUrl || (Astro.site ? new URL(canonicalPath, Astro.site) : null);
 
 const storyblokApi = useStoryblokApi();
 let headerBlok = null;
@@ -74,7 +78,7 @@ let bodyScripts: string | null = null;
 
 try {
   const { data } = await storyblokApi.get('cdn/stories/config', {
-    version: 'draft',
+    version: contentVersion(Astro.url),
   });
   headerBlok     = data?.story?.content?.header?.[0] ?? null;
   footerBlok     = data?.story?.content?.footer?.[0] ?? null;

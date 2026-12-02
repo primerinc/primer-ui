@@ -6,6 +6,7 @@
  * getStaticPaths) — this repo runs output: 'server' throughout, see
  * src/pages/[...slug].astro. Markup shared via ResourceArchive.astro.
  */
+import { contentVersion } from '../../lib/content-version';
 import { useStoryblokApi } from '@storyblok/astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ResourceArchive from '../../components/ResourceArchive.astro';
@@ -21,7 +22,7 @@ if (!category) {
 const page = Number(Astro.url.searchParams.get('page') || '1');
 
 const api = useStoryblokApi();
-const { cards, total, perPage } = await fetchResources(api, { resourceType: category.resourceType, page });
+const { cards, total, perPage } = await fetchResources(api, { resourceType: category.resourceType, page, version: contentVersion(Astro.url) });
 const totalPages = Math.max(1, Math.ceil(total / perPage));
 ---
 
