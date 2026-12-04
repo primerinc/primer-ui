@@ -12,8 +12,9 @@
  * Check (read-only, the default):
  *   node --env-file=.env scripts/check-redirects.mjs --base https://client.netlify.app --csv redirects.csv
  *   node --env-file=.env scripts/check-redirects.mjs --base https://client.netlify.app --from-storyblok
- * Each old path is requested on --base and followed hop by hop. Reported:
- * lands on a non-200, a loop, more than 2 hops, lands somewhere other than
+ * Each old path is requested on --base and followed one redirect at a time. Reported:
+ * lands on a non-200, a loop, more than one redirect (the old URL should go
+ * straight to its final page), lands somewhere other than
  * the sheet's target, or no redirect at all (the old path is a 404).
  *
  * Sync (writes; backs up the datasource first):
@@ -116,23 +117,23 @@ if (SYNC) {
 
 // ── Check ────────────────────────────────────────────────────────
 async function follow(path) {
-  const hops = [];
+  const steps = [];
   let url = new URL(path, BASE).href;
   for (let i = 0; i < 6; i++) {
     let res;
     try { res = await fetch(url, { redirect: 'manual', headers: { 'User-Agent': 'primer-redirect-check' }, signal: AbortSignal.timeout(20000) }); }
-    catch (e) { return { hops, status: 'unreachable', final: url }; }
+    catch (e) { return { steps, status: 'unreachable', final: url }; }
     const loc = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && loc) {
       const next = new URL(loc, url).href;
-      if (hops.some((h) => h.url === next) || next === url) return { hops, status: 'loop', final: next };
-      hops.push({ url, status: res.status });
+      if (steps.some((h) => h.url === next) || next === url) return { steps, status: 'loop', final: next };
+      steps.push({ url, status: res.status });
       url = next;
       continue;
     }
-    return { hops, status: res.status, final: url };
+    return { steps, status: res.status, final: url };
   }
-  return { hops, status: 'too many hops', final: url };
+  return { steps, status: 'too many redirects', final: url };
 }
 
 const problems = [];
@@ -146,9 +147,9 @@ const results = await Promise.all(Array.from({ length: 8 }, async () => {
     const final = new URL(r.final);
     const issues = [];
     if (r.status !== 200) issues.push(`ends on ${r.status}`);
-    if (!r.hops.length) issues.push('no redirect');
-    if (r.hops.length > 2) issues.push(`${r.hops.length} hops`);
-    if (r.hops.some((h) => h.status === 302 || h.status === 307)) issues.push('temporary redirect (302/307), should be 301');
+    if (!r.steps.length) issues.push('no redirect');
+    if (r.steps.length > 1) issues.push(`redirects ${r.steps.length} times (${r.steps.map((h) => new URL(h.url).pathname).join(' → ')} → ${final.pathname})`);
+    if (r.steps.some((h) => h.status === 302 || h.status === 307)) issues.push('temporary redirect (302/307), should be 301');
     const want = wildcard(row.to) ? null : toPath(row.to);
     if (want && !/^https?:/i.test(row.to) && norm(final.pathname) !== norm(want.split('?')[0])) issues.push(`lands on ${final.pathname}, sheet says ${want}`);
     if (issues.length) problems.push({ ...row, issues, final: final.href });

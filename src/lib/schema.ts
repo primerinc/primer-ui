@@ -27,15 +27,22 @@ export const ids = {
 export interface OrganizationInput {
   origin: string;
   name: string;
+  legalName?: string;
+  alternateName?: string[];
   logo?: string;
   sameAs?: string[];
 }
 
-export function organization({ origin, name, logo, sameAs }: OrganizationInput): SchemaNode {
+export function organization({ origin, name, legalName, alternateName, logo, sameAs }: OrganizationInput): SchemaNode {
   return {
     '@type': 'Organization',
     '@id': ids.organization(origin),
     name,
+    // The registered company and the other names it's known by (e.g. a
+    // client's old brand after a rename), so engines tie the new name to the
+    // existing entity.
+    ...(legalName ? { legalName } : {}),
+    ...(alternateName?.length ? { alternateName } : {}),
     url: `${origin}/`,
     ...(logo ? { logo: { '@type': 'ImageObject', url: logo } } : {}),
     // Social profiles are how engines confirm this is the same entity they

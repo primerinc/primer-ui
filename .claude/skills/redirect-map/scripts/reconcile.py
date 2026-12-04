@@ -117,10 +117,10 @@ def main():
         dests = sorted({r['url'] for r in rows if r['url']})
         dest_codes = dict(zip(dests, ex.map(lambda u: curl(u)[0], dests)))
 
-    for r, (code, eff, hops) in zip(rows, results):
+    for r, (code, eff, redirects) in zip(rows, results):
         q = parse_qs(urlsplit(r['old']).query)
         is_id = norm_path(r['old']) == '/' and ('p' in q or 'page_id' in q)
-        r.update(code=code, landed=eff, hops=hops, id_link=is_id)
+        r.update(code=code, landed=eff, redirects=redirects, id_link=is_id)
         want, got = norm_path(r['url']) if r['url'] else '', norm_path(eff)
         if not r['url']:
             k = 'no-destination'
@@ -150,9 +150,17 @@ def main():
     for r in rows:
         by[r['category']][r['priority']] += 1
     ok = sum(by['ok'].values())
-    print(f'\n{ok} of {len(rows)} land where the sheet says. Max hops: {max(r["hops"] for r in rows)}')
+    print(f'\n{ok} of {len(rows)} land where the sheet says. Max redirects: {max(r["redirects"] for r in rows)}')
     for k, c in sorted(by.items()):
         print(f'  {k:15} {sum(c.values()):4}  {dict(sorted(c.items()))}')
+    # An old URL should reach its final page with one redirect. http:// URLs
+    # get one more from the host's HTTPS upgrade, which no site code can avoid.
+    chains = [r for r in rows if r['code'] == '200'
+              and r['redirects'] > (2 if r['old'].lower().startswith('http://') else 1)]
+    if chains:
+        print(f'\n{len(chains)} redirect more than once (check redirects.ts follows chains, and the trailing-slash/lowercase steps):')
+        for r in chains[:40]:
+            print(f"  {r['old']}  ({r['redirects']} redirects) → {r['landed']}")
     dead = [u for u, c in dest_codes.items() if c != '200']
     if dead:
         print('\nDestinations that are not live:', dead)

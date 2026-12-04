@@ -1,6 +1,6 @@
 ---
 name: redirect-map
-description: Maps every URL on a client's old site to its new page — builds the list from the old sitemap/WordPress, reconciles it with the client's redirect sheet or an SEO consultant's redirect map (xlsx with Action, Priority and a Decisions tab), syncs it into Storyblok › Datasources › Redirects (read by the site's redirect middleware, no deploy), checks every old URL lands on a 200 in one or two 301 hops, and produces the final spreadsheet for the client's developer. Use when a rebuild replaces an existing site, when the client or their SEO person sends a redirect sheet, when James asks "are the redirects right" or "what redirects still need adding", or before a domain move.
+description: Maps every URL on a client's old site to its new page — builds the list from the old sitemap/WordPress, reconciles it with the client's redirect sheet or an SEO consultant's redirect map (xlsx with Action, Priority and a Decisions tab), syncs it into Storyblok › Datasources › Redirects (read by the site's redirect middleware, no deploy), checks every old URL goes straight to a 200 with a single 301, and produces the final spreadsheet for the client's developer. Use when a rebuild replaces an existing site, when the client or their SEO person sends a redirect sheet, when James asks "are the redirects right" or "what redirects still need adding", or before a domain move.
 ---
 
 # Redirect map
@@ -26,8 +26,17 @@ The check script catches what's still wrong.
 - **Middleware** (`src/lib/redirects.ts`, called from `src/middleware.ts`):
   - matching ignores case and trailing slashes, and keeps the query string
   - an exact entry wins
+  - **chains are followed:** when a page is renamed and gets its own entry
+    (old slug → new slug), entries that already pointed at the old slug go
+    straight to the new one. Forte's energysys → forte post renames had left
+    13 old URLs redirecting twice until this went in (Forte #148)
   - a wildcard only fires when the site has no page of its own at that
-    address (it renders first and redirects only on a 404)
+    address (it renders first and redirects only on a 404). While it checks,
+    the trailing-slash step stands aside, so `/category/news/` goes straight
+    to the wildcard's target instead of to `/category/news` first (Forte #146:
+    all 62 URLs the client's SEO person flagged were this)
+  - a path with capitals goes straight to its lowercase page, or to the
+    lowercase path's redirect (Forte #147)
   - the list is cached for 60 seconds
   - **old WordPress ID links:** an entry named `/?p=863` (or `/?page_id=863`)
     sends that link to its page. The ID is dropped and utm and gclid are
@@ -44,10 +53,14 @@ The check script catches what's still wrong.
   This is in primer-ui's `src/` since primerinc/primer-ui#3. A client
   cloned earlier ports `src/lib/redirects.ts` and the `redirects`
   middleware from primer-ui, then creates the datasource.
-- **Old domain → new domain** is a host-level 301 in `netlify.toml`
-  (`references/netlify-old-domain-redirects.toml` in the launch-cutover
-  skill). The path then goes through the datasource on the new domain, so
-  it's two hops at most.
+- **Old domain → new domain** is `OLD_HOSTS` in `src/middleware.ts`: each
+  old URL looks up the datasource itself and 301s straight to its final
+  page. Don't use a host rule (netlify.toml `:splat`) for this: it sends the
+  URL to the same path on the new domain, which then redirects again. See
+  the launch-cutover skill.
+- **The goal is one redirect per old URL,** on the old apex and www, with
+  and without a trailing slash, in any case. Only http:// gets a second one,
+  from the host's HTTPS upgrade, which code can't avoid.
 
 ## Procedure
 
@@ -80,9 +93,14 @@ The check script catches what's still wrong.
    node --env-file=.env scripts/check-redirects.mjs --base https://<site>.netlify.app --from-storyblok
    ```
 
-   - It flags a non-200 end, no redirect, more than 2 hops, a 302 instead of
+   - It flags a non-200 end, no redirect, more than one redirect, a 302 instead of
      a 301, loops, and landing somewhere other than the sheet's target.
    - Wildcards are skipped, so test one sample path of each by hand.
+   - **Then every old URL on the old domain**, once its DNS points here:
+     `node scripts/launch-check.mjs --domain <domain> --old <old.com> --urls <old-urls.txt>`
+     tries each on the apex and www, with and without a trailing slash, and
+     flags any that redirect more than once. The client's SEO person will
+     run this kind of check; run it first.
    - Forte's final pass: 257 entries, 0 problems.
 5. **Repoint links inside content**:
    - Search every story for links to the old domain and repoint them to the

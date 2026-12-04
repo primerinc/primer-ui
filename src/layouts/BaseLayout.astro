@@ -75,6 +75,8 @@ let siteName: string | null = null;
 let gtmContainerId: string | null = null;
 let headScripts: string | null = null;
 let bodyScripts: string | null = null;
+let legalName: string | undefined;
+let alternateNames: string[] = [];
 
 try {
   const { data } = await storyblokApi.get('cdn/stories/config', {
@@ -86,6 +88,10 @@ try {
   gtmContainerId = data?.story?.content?.gtm_container_id || null;
   headScripts    = data?.story?.content?.head_scripts || null;
   bodyScripts    = data?.story?.content?.body_scripts || null;
+  legalName      = data?.story?.content?.legal_name?.trim() || undefined;
+  // One name per line in Storyblok
+  alternateNames = String(data?.story?.content?.alternate_names ?? '')
+    .split('\n').map((n: string) => n.trim()).filter(Boolean);
 } catch (e) {
   // Config story not found — header/footer render nothing
 }
@@ -123,6 +129,8 @@ const siteSchema = siteName
       organization({
         origin,
         name: siteName,
+        legalName,
+        alternateName: alternateNames,
         logo: footerBlok?.logo?.filename || undefined,
         sameAs,
       }),

@@ -17,10 +17,15 @@
  * of the raw body with the secret, in hex. Unsigned or wrongly signed calls
  * get a 401, and with no secret set the endpoint refuses everything, so no one
  * else can empty the cache.
+ *
+ * After clearing the cache, a story event also pings IndexNow with that
+ * page's address (src/lib/indexnow.ts), so Bing recrawls it straight away.
+ * Only the live domain pings, never previews or local dev.
  */
 import type { APIRoute } from 'astro';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { purgeCache } from '@netlify/functions';
+import { canPing, changedPageUrl, pingIndexNow } from '../../lib/indexnow';
 
 export const prerender = false;
 
@@ -34,7 +39,7 @@ function signatureMatches(body: string, secret: string, given: string | null): b
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, url }) => {
   const secret = process.env.STORYBLOK_WEBHOOK_SECRET || import.meta.env.STORYBLOK_WEBHOOK_SECRET;
   if (!secret) return new Response('Webhook secret not set', { status: 503, headers: NO_STORE });
 
@@ -43,9 +48,9 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response('Bad signature', { status: 401, headers: NO_STORE });
   }
 
-  let action = 'unknown';
+  let payload: Record<string, any> = {};
   try {
-    action = JSON.parse(body)?.action ?? action;
+    payload = JSON.parse(body) ?? {};
   } catch {
     // Storyblok always sends JSON; a body that isn't still clears the cache
   }
@@ -58,6 +63,14 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response('Purge failed', { status: 500, headers: NO_STORE });
   }
 
+  const action = payload.action ?? 'unknown';
   console.log(`storyblok-webhook: cache cleared (${action})`);
+
+  // Story events only: a datasource change has no single page to report
+  if (payload.story_id && canPing(url.origin)) {
+    const page = await changedPageUrl(payload, url.origin);
+    console.log(`storyblok-webhook: ${await pingIndexNow(page ? [page] : [], url.origin)}`);
+  }
+
   return new Response('Cache cleared', { status: 200, headers: NO_STORE });
 };

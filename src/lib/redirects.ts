@@ -9,6 +9,8 @@
  * The value can also be a full URL on another site.
  *
  * Paths match without case or a trailing slash. The query string is kept.
+ * Chains of exact entries are followed (old URL → renamed page → its new
+ * address), so a visitor is only ever redirected once.
  * An exact entry always wins. A wildcard entry only applies when the site has
  * no page of its own at that address (see middleware.ts), so /partners/* →
  * /partners catches the old site's leftover partner URLs without hiding the
@@ -107,6 +109,31 @@ async function rules(): Promise<Rules> {
   return cache;
 }
 
+/**
+ * Where a target ends up after any exact entries for it. When a page is
+ * renamed, editors add an entry for its old address, but entries that already
+ * pointed there (often old-site URLs) keep pointing at it. Following the chain
+ * here sends those straight to the page's new address. Stops after 5 steps or
+ * on a loop. Off-site targets are left alone.
+ */
+function follow(target: string, origin: string, exact: Map<string, string>): string {
+  let current = target;
+  const seen = new Set<string>();
+  for (let step = 0; step < 5; step++) {
+    const dest = new URL(current, origin);
+    if (dest.origin !== origin) break;
+    const key = normalise(dest.pathname);
+    if (seen.has(key)) break;
+    seen.add(key);
+    const next = exact.get(key);
+    if (!next) break;
+    const nextUrl = new URL(next, origin);
+    if (!nextUrl.search) nextUrl.search = dest.search;
+    current = nextUrl.origin === origin ? `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}` : nextUrl.href;
+  }
+  return current;
+}
+
 export interface Redirect {
   /** Where to send it; null means answer with a 404 (an unknown WordPress ID) */
   to: string | null;
@@ -125,7 +152,7 @@ export async function findRedirect(url: URL): Promise<Redirect | null> {
     if (!key || !ids.size) return null;
     const to = ids.get(url.searchParams.get(key)!);
     if (!to) return { to: null, wildcard: false };
-    const dest = new URL(to, url.origin);
+    const dest = new URL(follow(to, url.origin, exact), url.origin);
     const keep = new URLSearchParams(url.search);
     ID_PARAMS.forEach((k) => keep.delete(k));
     if (!dest.search && keep.size) dest.search = keep.toString();
@@ -147,7 +174,7 @@ export async function findRedirect(url: URL): Promise<Redirect | null> {
   if (!target && PAGED_ARCHIVE.test(path)) target = PAGED_ARCHIVE_TO;
   if (!target) return null;
 
-  const dest = new URL(target, url.origin);
+  const dest = new URL(follow(target, url.origin, exact), url.origin);
   if (!dest.search) dest.search = url.search;
   // Never redirect a page to itself
   if (dest.origin === url.origin && normalise(dest.pathname) === path) return null;
