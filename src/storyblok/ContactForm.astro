@@ -94,11 +94,10 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
         data-hs-form={hubspotFormId || undefined}
       >
         {!useHubspot && <input type="hidden" name="form-name" value={formName} />}
-        {!useHubspot && (
-          <p class="contact__honeypot" aria-hidden="true">
-            <label>Skip this: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
-          </p>
-        )}
+        {/* Spam trap for both paths (see looksLikeSpam in src/lib/hubspot.ts) */}
+        <p class="contact__honeypot" aria-hidden="true">
+          <label>Skip this: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+        </p>
 
         <div class="contact__fields">
           <div class="contact__field">
@@ -194,7 +193,10 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
 </section>
 
 <script>
+  import { armSpamCheck, hubspotContext, looksLikeSpam } from '../lib/hubspot';
+
   document.querySelectorAll('[data-contact-form]').forEach((form) => {
+    armSpamCheck(form as HTMLFormElement);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const f   = form as HTMLFormElement;
@@ -208,8 +210,11 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
       const portalId = f.dataset.hsPortal;
       const formId   = f.dataset.hsForm;
 
+      const spam = looksLikeSpam(f);
       try {
-        if (portalId && formId) {
+        if (spam) {
+          // Dropped: nothing is sent, but it looks like it worked
+        } else if (portalId && formId) {
           // ── HubSpot Forms API ──────────────────────────────────
           const fd       = new FormData(f);
           const fullName = String(fd.get('name') ?? '').trim();
@@ -237,7 +242,7 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
               body: JSON.stringify({
                 submittedAt: Date.now(),
                 fields,
-                context: { pageUri: window.location.href, pageName: document.title },
+                context: hubspotContext(),
               }),
             }
           );

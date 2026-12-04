@@ -61,7 +61,7 @@ const bg      = blok.background || 'primary';
               <h3 class="card__title">{card.title}</h3>
               {card.description && <p class="card__desc">{card.description}</p>}
               {cta?.text && ctaHref && (
-                <Button blok={{ ...cta, variant: 'link' }} />
+                <Button blok={{ ...cta, variant: 'link' }} about={card.title} />
               )}
             </div>
           </li>

@@ -4,7 +4,7 @@ import '../../tokens/dist/tokens.css';
 import { ClientRouter } from 'astro:transitions';
 import { useStoryblokApi } from '@storyblok/astro';
 import StoryblokComponent from '@storyblok/astro/StoryblokComponent.astro';
-import { organization, website, graph, type SchemaNode } from '../lib/schema';
+import { organization, website, webPage, graph, ids, type SchemaNode } from '../lib/schema';
 
 /**
  * Page transition — a short lift-and-fade rather than a plain crossfade.
@@ -55,7 +55,7 @@ interface Props {
 const {
   title,
   description = '',
-  ogImage = '',
+  ogImage: pageOgImage = '',
   noIndex = false,
   canonicalUrl = '',
   hideNav = false,
@@ -75,6 +75,9 @@ let siteName: string | null = null;
 let gtmContainerId: string | null = null;
 let headScripts: string | null = null;
 let bodyScripts: string | null = null;
+let legalName: string | undefined;
+let alternateNames: string[] = [];
+let defaultShareImage: string | undefined;
 
 try {
   const { data } = await storyblokApi.get('cdn/stories/config', {
@@ -86,9 +89,23 @@ try {
   gtmContainerId = data?.story?.content?.gtm_container_id || null;
   headScripts    = data?.story?.content?.head_scripts || null;
   bodyScripts    = data?.story?.content?.body_scripts || null;
+  legalName      = data?.story?.content?.legal_name?.trim() || undefined;
+  // One name per line in Storyblok
+  defaultShareImage = data?.story?.content?.default_share_image?.filename || undefined;
+  alternateNames = String(data?.story?.content?.alternate_names ?? '')
+    .split('\n').map((n: string) => n.trim()).filter(Boolean);
 } catch (e) {
   // Config story not found — header/footer render nothing
 }
+
+// A page with no share image of its own (no SEO image or picture in its
+// body) uses Config › Default share image, so a shared link never shows up
+// bare on LinkedIn or Slack. Resized to the 1200 × 630 share-card size.
+const shareImageUrl = (filename: string) =>
+  /\.svg$/i.test(filename) || !filename.includes('a.storyblok.com')
+    ? filename
+    : `${filename}/m/1200x630/filters:quality(85)`;
+const ogImage = pageOgImage || (defaultShareImage ? shareImageUrl(defaultShareImage) : '');
 
 /**
  * head_scripts is deliberately rendered BEFORE the GTM snippet below, not after.
@@ -118,15 +135,25 @@ const sameAs = (footerBlok?.social_links ?? [])
   .map((s: any) => s?.url?.url || s?.url?.cached_url)
   .filter(Boolean);
 
+// A page that isn't an Article still says what it is and whose site it's on.
+// Uses the canonical URL, or this request's own address when `site` isn't set.
+const pageUrl = String(canonicalURL || new URL(canonicalPath, origin));
+const pageNode = noIndex || schemaNodes.some((n) => n['@id'] === ids.page(pageUrl) || /Article|BlogPosting|NewsArticle/.test(String(n['@type'])))
+  ? null
+  : webPage({ origin, url: pageUrl, name: title, description: description || undefined, image: ogImage || undefined });
+
 const siteSchema = siteName
   ? graph([
       organization({
         origin,
         name: siteName,
+        legalName,
+        alternateName: alternateNames,
         logo: footerBlok?.logo?.filename || undefined,
         sameAs,
       }),
       website(origin, siteName),
+      pageNode,
       ...schemaNodes,
     ])
   : graph(schemaNodes);

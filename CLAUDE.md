@@ -207,7 +207,7 @@ Skills in `.claude/skills/` for a client build, in project order. Each skill's o
 | Handover | `editor-guide` | — |
 | Launch | `launch-cutover` | `npm run check:launch` |
 
-Some launch code (the content switch, CDN caching, the cache-purge webhook, redirect middleware, the cookie banner, `/guide`) was built in the Forte repo. It isn't in primer-ui's `src/` yet. Each skill's `references/` folder holds the Forte version to port.
+Some launch code (CDN caching, the cache-purge webhook, IndexNow, the cookie banner, `/guide`) was built in the Forte repo and is host-specific, so it isn't in primer-ui's `src/`. Each skill's `references/` folder holds the Forte version to port.
 
 ### Background field pattern
 All section components support a `background` Option field in Storyblok. The pattern is identical across every component:
@@ -307,7 +307,7 @@ As of 2026-07-22, staying on `localhost` intentionally (Primer component work + 
 
 ### Launch code (ported from Forte, 2026-12-01)
 
-Host-neutral pieces of Forte's launch, so every client starts launch-ready. The Netlify-only parts (CDN cache headers, the cache-clearing Storyblok webhook, `netlify.toml` old-domain 301s) stay per client; copy them from `Forte-Platform/forte` once a client's host is Netlify. The `site-launch-cutover` and `redirect-map-reconcile` skills (in `~/.claude/skills`) walk through launch day and loading an SEO redirect map.
+Host-neutral pieces of Forte's launch, so every client starts launch-ready. The Netlify-only parts (CDN cache headers, the cache-clearing Storyblok webhook, IndexNow pings from it) stay per client; copy them from `Forte-Platform/forte` once a client's host is Netlify. The `site-launch-cutover` and `redirect-map-reconcile` skills (in `~/.claude/skills`) walk through launch day and loading an SEO redirect map.
 
 - **Drafts until launch** (`src/lib/content-version.ts`): every Storyblok fetch uses `contentVersion(Astro.url)`, never a hard-coded `version`. Drafts show until `CONTENT_VERSION=published` is set in the host's env and the site redeploys.
 - **Only a genuine Visual Editor request sees drafts after launch.** `isEditorRequest` checks the editor's signed `_storyblok_tk` (sha1 of `space_id:preview_token:timestamp`, under 12 hours old). A hand-typed `?_storyblok=1` gets published content. Forte's client reported that hole on 2026-12-01. Set `STORYBLOK_SPACE_ID` in the env so links from other spaces are refused too. Storyblok's live-preview middleware runs for signed requests only.
@@ -317,6 +317,13 @@ Host-neutral pieces of Forte's launch, so every client starts launch-ready. The 
   - `/old/*` wildcards apply only where the site has no page of its own.
   - Old WordPress ID links: an entry named `/?p=863` or `/?page_id=863`. The ID is dropped and utm and gclid are kept. Once any ID entry exists, an unknown ID on the homepage gets a 404 rather than the homepage (no soft 404s).
   - `/<x>/page/N` goes to `/resources` (`PAGED_ARCHIVE_TO`) when nothing else matches.
+  - Chains of exact entries are followed (old URL → renamed page → its new slug), so every old URL redirects once.
+- **One redirect at most, one address per page** (added 2026-12-03 from Forte #143–#148; its SEO person checked every old URL for redirect chains):
+  - `/about/` 301s to `/about` (`trailingSlash`). A wildcard redirect strips the slash itself while it checks for a page, so `/old/x/` goes straight to the wildcard's target.
+  - `/About` 301s straight to `/about`, or to that path's redirect (`lowercase`). Capitals used to 404.
+  - Internal `<a href>`s lose their trailing slash as the page renders (`internalLinks`, `src/lib/internal-links.ts`), so a link typed as `/about/` never costs a redirect.
+  - An old domain: list its apex and www in `OLD_HOSTS` in `src/middleware.ts` once it's an alias on the site. Each old URL 301s straight to its final page on `site`. Never a host rule to the same path (netlify.toml `:splat`): that redirects every old URL twice.
+- **sitemap.xml and llms.txt** list the same pages (`src/lib/public-pages.ts`): routable, not noindex, not under `archive/`, not sent elsewhere by an exact redirect, plus `/resources` and its categories. `llms.txt` (llmstxt.org) groups them by section; set `MAIN_ORDER` and `LEGAL` per client. Config `legal_name` and `alternate_names` feed it and the Organization JSON-LD.
 - **robots.txt** disallows everything on preview hosts: `*.netlify.app`, `*.vercel.app`, `*.pages.dev`, `*.onrender.com`, and any other hostname once `site` is set in `astro.config.mjs`.
 - **Canonical URLs drop the trailing slash**, matching the sitemap.
 - **Security headers:** `Referrer-Policy`, `Permissions-Policy`, and `frame-ancestors` limited to the site and `app.storyblok.com`.

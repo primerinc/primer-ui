@@ -27,15 +27,22 @@ export const ids = {
 export interface OrganizationInput {
   origin: string;
   name: string;
+  legalName?: string;
+  alternateName?: string[];
   logo?: string;
   sameAs?: string[];
 }
 
-export function organization({ origin, name, logo, sameAs }: OrganizationInput): SchemaNode {
+export function organization({ origin, name, legalName, alternateName, logo, sameAs }: OrganizationInput): SchemaNode {
   return {
     '@type': 'Organization',
     '@id': ids.organization(origin),
     name,
+    // The registered company and the other names it's known by (e.g. a
+    // client's old brand after a rename), so engines tie the new name to the
+    // existing entity.
+    ...(legalName ? { legalName } : {}),
+    ...(alternateName?.length ? { alternateName } : {}),
     url: `${origin}/`,
     ...(logo ? { logo: { '@type': 'ImageObject', url: logo } } : {}),
     // Social profiles are how engines confirm this is the same entity they
@@ -50,6 +57,31 @@ export function website(origin: string, name: string): SchemaNode {
     '@id': ids.website(origin),
     url: `${origin}/`,
     name,
+    publisher: { '@id': ids.organization(origin) },
+  };
+}
+
+export interface WebPageInput {
+  origin: string;
+  url: string;
+  name: string;
+  description?: string;
+  image?: string;
+}
+
+/**
+ * The page itself, for pages that aren't an Article: what it is, and which
+ * site and organisation it belongs to.
+ */
+export function webPage({ origin, url, name, description, image }: WebPageInput): SchemaNode {
+  return {
+    '@type': 'WebPage',
+    '@id': ids.page(url),
+    url,
+    name,
+    ...(description ? { description } : {}),
+    ...(image ? { primaryImageOfPage: { '@type': 'ImageObject', url: image } } : {}),
+    isPartOf: { '@id': ids.website(origin) },
     publisher: { '@id': ids.organization(origin) },
   };
 }

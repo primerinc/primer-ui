@@ -13,7 +13,7 @@ settings, DNS and one deploy: no code changes, no PR.
 | `CONTENT_VERSION` | Netlify › Site configuration › Environment variables | unset: the site shows Storyblok **drafts** | `published`: visitors see **published** content only; pages are cached on Netlify's CDN |
 | `STORYBLOK_WEBHOOK_SECRET` | Netlify env (mark it secret) | unset | a long random string; the same value goes in the Storyblok webhook |
 | Search indexing | none needed | `robots.txt` blocks `*.netlify.app` | the real domain gets `Allow: /` and the sitemap automatically |
-| energysys.com → forteplatform.com | `netlify.toml` (already in the code) | inactive | works as soon as energysys.com is a domain alias on the site |
+| energysys.com → forteplatform.com | `src/middleware.ts` (straight to the final page; was `netlify.toml` until 2026-12-02) | live | needs energysys.com and www as domain aliases on the site |
 
 The Visual Editor always shows drafts (its requests carry `?_storyblok`, which
 are never cached), so editing works the same after launch. A Netlify env change
@@ -47,7 +47,7 @@ only takes effect on the next deploy.
 
 - [ ] `curl -sI https://forteplatform.com/` returns `200` with `netlify-cdn-cache-control: public, durable, s-maxage=3600…`, and a second request shows `cache-status: "Netlify Edge"; hit`.
 - [ ] `https://forteplatform.com/robots.txt` shows `Allow: /` and the sitemap line.
-- [ ] `https://energysys.com/` and `https://www.energysys.com/solutions/` both 301 to forteplatform.com, then on to the mapped page.
+- [ ] `https://energysys.com/` and `https://www.energysys.com/solutions/` both 301 straight to the mapped page on forteplatform.com, with no second redirect.
 - [ ] Publish a small change in Storyblok. It should show on the live site within seconds. Netlify › Logs › Functions shows `storyblok-webhook: cache cleared`.
 - [ ] The Visual Editor still loads drafts and live preview still updates.
 - [ ] The rebrand popup shows once in a private window and stays closed on the next page.

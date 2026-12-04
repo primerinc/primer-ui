@@ -4,13 +4,23 @@
  * Storyblok block name: button
  *
  * Fields: text, link (Multilink), variant (primary | secondary | text | link)
+ *
+ * Optional prop `about`: what the link is about (the section's headline or
+ * the card's title). A generic label ("Learn more", "Read more", "Details")
+ * then gets it as visually hidden text, "Learn more: Pricing plans", so
+ * screen readers and search engines know where it goes. Lighthouse flags
+ * generic link text ("Links do not have descriptive text"); hidden text
+ * counts, aria-label doesn't. The name still starts with the visible words,
+ * so voice control can find it. From Forte #135.
  */
 import { storyblokEditable } from '@storyblok/astro';
 
-const { blok } = Astro.props;
+const { blok, about } = Astro.props;
 
 const href = blok.link?.url || blok.link?.cached_url || '#';
 const variant = blok.variant || 'primary';
+const generic = /^(read|learn|find out|see|view)( more)?$|^more$|^details$/i.test(String(blok.text ?? '').trim());
+const hiddenSuffix = generic && about ? `: ${about}` : '';
 ---
 
 <a
@@ -18,7 +28,7 @@ const variant = blok.variant || 'primary';
   class:list={['btn', `btn--${variant}`]}
   {...storyblokEditable(blok)}
 >
-  {blok.text}
+  {blok.text}{hiddenSuffix && <span class="btn__hidden">{hiddenSuffix}</span>}
 </a>
 
 <style>
@@ -36,6 +46,16 @@ const variant = blok.variant || 'primary';
   }
 
   .btn:hover { opacity: 0.85; }
+
+  /* Read by screen readers and crawlers, not shown */
+  .btn__hidden {
+    position: absolute;
+    inline-size: 0.0625rem; /* 1px */
+    block-size: 0.0625rem; /* 1px */
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
   .btn--primary {
     background: var(--p-color-accent-default);

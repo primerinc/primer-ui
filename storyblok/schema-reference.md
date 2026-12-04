@@ -676,6 +676,9 @@ field of its own.
 | Field name        | Type     | Required | Options / Notes                                                          |
 |--------------------|----------|----------|---------------------------------------------------------------------------|
 | site_name          | Text     | No       | Used in structured data (Organization/WebSite) and as a fallback         |
+| legal_name         | Text     | No       | The registered company name. Organization `legalName` in JSON-LD and a line in /llms.txt. Added 2026-12-03 (from Forte) |
+| alternate_names    | Textarea | No       | Other names the company is known by, one per line (e.g. its old brand after a rename). Organization `alternateName` and /llms.txt. Added 2026-12-03 (from Forte) |
+| default_share_image | Asset (images) | No | The og:image for any page with none of its own (no SEO share image or body image). BaseLayout resizes it to 1200 × 630. Added 2026-12-03 (from Forte #141) |
 | header             | Blocks   | No       | Restrict to `header`, min 1 / max 1                                      |
 | footer             | Blocks   | No       | Restrict to `footer`, min 1 / max 1                                      |
 | section_tracking   | Section  | —        | 2026-07-30 — pure editor-UI grouping, no data (`keys` lists the 3 fields below). Groups them under a "Tracking & Scripts" heading in the Storyblok sidebar. Same pattern as `section_gate` on `resource`/`campaign_page` above. |

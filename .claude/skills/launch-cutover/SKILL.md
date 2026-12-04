@@ -27,10 +27,15 @@ the next client to the same place.
 | Redirects | `src/lib/redirects.ts` (primer-ui) | See the `redirect-map` skill |
 | robots.txt | `src/pages/robots.txt.ts` (primer-ui) | Disallows preview hosts (`*.netlify.app` and others), allows the real domain plus the Sitemap line. No switch needed |
 | Canonical | `BaseLayout.astro` (primer-ui) | Drops the trailing slash, matching the sitemap. Needs `site` set in `astro.config.mjs` |
+| One address per page | `trailingSlash` and `lowercase` in `src/middleware.ts` (primer-ui) | `/about/` 301s to `/about`, and `/About` 301s straight to `/about` (a capital used to 404). Both answer with a single redirect, never a chain: the wildcard redirect step strips the slash itself while it checks for a page |
+| Internal links | `internalLinks` step + `src/lib/internal-links.ts` (primer-ui) | Strips the trailing slash from every internal `<a href>` as the page renders, so rich text and buttons never cost a click a redirect. Forte's client had hand-fixed 37 posts before this |
+| llms.txt | `src/pages/llms.txt.ts` (primer-ui) | Built from Storyblok like the sitemap, from the same page list (`src/lib/public-pages.ts`). Per client: `MAIN_ORDER`, `LEGAL`, `OPTIONAL_TYPES`. Reads Config `legal_name` and `alternate_names` (also in the Organization JSON-LD); fill those in when the client has been renamed |
+| security.txt | `references/security.txt` → `public/.well-known/` | Per client: ask them early for a security contact (Forte used its contact page). `Expires` must be under a year ahead, so put the renewal in `docs/handover.md` under yearly upkeep |
+| IndexNow (Netlify) | `references/indexnow.ts` → `src/lib/`, called from the webhook | Pings Bing and the other IndexNow engines on each publish, unpublish, delete and move. Make a new key per client (`openssl rand -hex 16`), put it in `KEY` and in `public/<key>.txt`. Only the live domain pings |
 | Security headers | `securityHeaders` in `src/middleware.ts` (primer-ui) | Referrer-Policy, Permissions-Policy, `frame-ancestors 'self' https://app.storyblok.com`. Never use X-Frame-Options DENY: it breaks the Visual Editor |
 | CDN caching (Netlify) | `cacheHeaders` in `references/middleware.ts` | Published mode only. `Netlify-CDN-Cache-Control: public, durable, s-maxage=3600, stale-while-revalidate=86400`; browsers `max-age=0`; `Netlify-Vary: query=page\|_storyblok\|p\|page_id`. Leaving `p` and `page_id` out means `/?p=ID` gets the cached homepage. `/api`, `/guide`, editor requests and non-200s are never cached |
 | Cache purge (Netlify) | `references/storyblok-webhook.ts` → `src/pages/api/` | A Storyblok publish, unpublish, delete, move or datasource change sends an HMAC-SHA1-signed POST, which calls `purgeCache()`. With no secret set it refuses everything (503) |
-| Old domain 301 (Netlify) | `references/netlify-old-domain-redirects.toml` → `netlify.toml` | Host-level `force = true` 301s. Inert until the old domain is an alias on the site. Only the apex and www, never a wildcard (product, login, status and support subdomains stay) |
+| Old domain 301 | `OLD_HOSTS` in `src/middleware.ts` (primer-ui, empty by default) | List the old apex and www. Each old URL then 301s straight to its final page on `site`: the Redirects entry if there is one, else the same path, lowercase, without the slash. Inert until the old domain is an alias on the site. **Never a host rule** (netlify.toml `force = true` to `:splat`, vercel.json, a Cloudflare rule): it sends every old URL to the same path first, which then redirects again (Forte, fixed in its #143). Only the apex and www, never a wildcard (product, login, status and support subdomains stay) |
 | Unpublished check | `npm run check:unpublished` | Lists stories that would 404 or show stale content after the switch |
 
 **The Netlify rows** depend on `@netlify/functions` (for `purgeCache`) and the `@astrojs/netlify` adapter. primer-ui stays on `@astrojs/node`, so a Netlify client swaps the adapter and ports these. Forte-Platform/forte is the working example.
@@ -106,7 +111,7 @@ nothing redirects until their DNS points at Netlify.
 ## Checks after
 
 ```bash
-node scripts/launch-check.mjs --domain <domain> --old <olddomain.com> --paths /,/solutions/,/about-us/ --preview <site>.netlify.app
+node scripts/launch-check.mjs --domain <domain> --old <olddomain.com> --paths /,/solutions/,/about-us/ --urls <old-urls.txt> --preview <site>.netlify.app
 ```
 
 The script checks:
@@ -114,10 +119,15 @@ The script checks:
 - a cache header on the first request and a cache hit on the second
 - robots Allow plus a Sitemap line on the domain
 - canonical and og:url on the domain
-- old-domain paths giving a 301 that lands on a 200
+- old-domain paths giving a single 301 that lands on a 200
+- with `--urls <file>` (every old URL from the redirect sheet), each one on the old apex and www, with and without a trailing slash, redirecting once to a 200. Ryan at Forte found 62 that redirected twice; this would have caught them
+- a capitalised path redirecting once to its lowercase page
+- no internal links ending in a slash on any sitemap page
+- `/llms.txt` served, and `security.txt` with a Contact and a future Expires
 - the preview host still Disallowing
 
 Then:
+- **http:// adds one redirect** of its own: the host upgrades `http://old.com/x` to `https://old.com/x` before any site code runs (Netlify does this for every domain on the site, with HSTS). It can't be fixed in code, so the checks only use https://. If a client's SEO person counts it, that's the reason.
 - **Every sitemap page returns 200.** The sitemap may be a single `urlset`, not an index:
   `curl -s https://<domain>/sitemap.xml | grep -oE '<loc>[^<]+' | sed 's/<loc>//' | xargs -P 8 -n1 curl -s -o /dev/null -w '%{http_code}\n' | sort | uniq -c`
 - **The drafts hole is closed:** `curl -sI "https://<domain>/?_storyblok=1"` shows `private, no-store` and `x-robots-tag: noindex`, and the page shows published content.
