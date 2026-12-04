@@ -1,8 +1,16 @@
 import { sequence, defineMiddleware } from 'astro:middleware';
 import { onRequest as storyblokLivePreview } from '@storyblok/astro/middleware.ts';
+import { storyblokApiInstance } from 'virtual:storyblok-init';
 import { findRedirect } from './lib/redirects';
 import { tidyInternalLinks } from './lib/internal-links';
 import { hasEditorParam, isEditorRequest } from './lib/content-version';
+
+// @storyblok/astro sets up its API client in a script it adds to page
+// renders only. After a cold start, a first request for an endpoint
+// (robots.txt, sitemap.xml, llms.txt) found no client, so the redirect list
+// and the sitemap failed to load. Every request runs this file, so the
+// client is set up here too.
+(globalThis as { storyblokApiInstance?: unknown }).storyblokApiInstance ??= storyblokApiInstance;
 
 /**
  * An old domain, straight to the final page. When a client's old domain is
