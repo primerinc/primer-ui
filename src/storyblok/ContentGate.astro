@@ -69,6 +69,11 @@ const ready       = Boolean(portalId && formId);
             <input id="gate-email" name="email" type="email" autocomplete="email" required />
           </div>
 
+          {/* Spam trap (see looksLikeSpam in src/lib/hubspot.ts) */}
+          <p class="content-gate__honeypot" aria-hidden="true">
+            <label>Skip this: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+          </p>
+
           <button type="submit" class="content-gate__submit">Unlock</button>
           <p class="content-gate__error" data-gate-error hidden>
             Something went wrong — please try again.
@@ -96,7 +101,10 @@ const ready       = Boolean(portalId && formId);
    * HubSpot's Forms API — rather than loading HubSpot's embed script. No new
    * script type on the page, so no shared-loader singleton to build or forget.
    */
+  import { armSpamCheck, hubspotContext, looksLikeSpam } from '../lib/hubspot';
+
   document.querySelectorAll<HTMLFormElement>('[data-gate-form]').forEach((form) => {
+    armSpamCheck(form);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
 
@@ -119,7 +127,9 @@ const ready       = Boolean(portalId && formId);
         const fullName = String(fd.get('name') ?? '').trim();
         const [firstname, ...rest] = fullName.split(/\s+/);
 
-        const res = await fetch(
+        // A caught bot gets the normal unlock but nothing reaches HubSpot
+        const spam = looksLikeSpam(form);
+        const res = spam ? new Response(null, { status: 204 }) : await fetch(
           `https://api.hsforms.com/submissions/v3/integration/submit/${portalId}/${formId}`,
           {
             method: 'POST',
@@ -131,7 +141,7 @@ const ready       = Boolean(portalId && formId);
                 { objectTypeId: '0-1', name: 'lastname', value: rest.join(' ') },
                 { objectTypeId: '0-1', name: 'email', value: String(fd.get('email') ?? '') },
               ],
-              context: { pageUri: window.location.href, pageName: document.title },
+              context: hubspotContext(),
             }),
           },
         );
@@ -157,6 +167,16 @@ const ready       = Boolean(portalId && formId);
 <style>
   .content-gate {
     position: relative;
+  }
+
+  /* Spam trap: invisible to real users (see looksLikeSpam in src/lib/hubspot.ts) */
+  .content-gate__honeypot {
+    position: absolute;
+    inline-size: 0.0625rem; /* 1px: must stay non-zero, some screen readers ignore 0x0 elements */
+    block-size: 0.0625rem; /* 1px */
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .content-gate__body {

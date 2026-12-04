@@ -63,7 +63,12 @@ export default defineConfig({
         sidebar_cta:       'storyblok/SidebarCTA',
         testimonial:       'storyblok/Testimonial',
       },
-      apiOptions: { region: 'eu' },
+      // cv 'manual': don't pin Storyblok's cache version. In 'auto' the client
+      // remembers the first `cv` a warm server process sees and sends it on
+      // every later call, so after a publish the page kept rendering the old
+      // snapshot until the process restarted (Forte #139). Without a cv,
+      // Storyblok's CDN redirects each call to the current version.
+      apiOptions: { region: 'eu', cache: { clear: 'manual', cv: 'manual' } },
     }),
   ],
   vite: { plugins: [mkcert(), watchTokens] },

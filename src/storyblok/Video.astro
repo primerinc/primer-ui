@@ -32,7 +32,8 @@ function getYouTubeId(url: string): string | null {
 
 const youtubeId   = videoType === 'youtube' ? getYouTubeId(blok.youtube_url ?? '') : null;
 const embedUrl    = youtubeId ? `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0` : null;
-const thumbUrl    = youtubeId ? `https://i.ytimg.com/vi/${youtubeId}/maxresdefault.jpg` : null;
+// YouTube's WebP copy of the same frame: about a fifth of the JPEG's size
+const thumbUrl    = youtubeId ? `https://i.ytimg.com/vi_webp/${youtubeId}/maxresdefault.webp` : null;
 const posterUrl   = blok.poster?.filename
   ? `${blok.poster.filename}/m/1800x0/filters:quality(85)`
   : thumbUrl;

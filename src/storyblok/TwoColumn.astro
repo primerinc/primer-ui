@@ -32,7 +32,7 @@ const ctaHref = cta?.link?.url || cta?.link?.cached_url;
       {blok.headline && <h2 class="two-col__headline">{blok.headline}</h2>}
       {blok.body && <p class="two-col__body">{blok.body}</p>}
       {cta?.text && ctaHref && (
-        <Button blok={{ ...cta, variant: 'link' }} />
+        <Button blok={{ ...cta, variant: 'link' }} about={blok.headline} />
       )}
     </div>
 

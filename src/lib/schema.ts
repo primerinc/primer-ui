@@ -61,6 +61,31 @@ export function website(origin: string, name: string): SchemaNode {
   };
 }
 
+export interface WebPageInput {
+  origin: string;
+  url: string;
+  name: string;
+  description?: string;
+  image?: string;
+}
+
+/**
+ * The page itself, for pages that aren't an Article: what it is, and which
+ * site and organisation it belongs to.
+ */
+export function webPage({ origin, url, name, description, image }: WebPageInput): SchemaNode {
+  return {
+    '@type': 'WebPage',
+    '@id': ids.page(url),
+    url,
+    name,
+    ...(description ? { description } : {}),
+    ...(image ? { primaryImageOfPage: { '@type': 'ImageObject', url: image } } : {}),
+    isPartOf: { '@id': ids.website(origin) },
+    publisher: { '@id': ids.organization(origin) },
+  };
+}
+
 /** Storyblok's resource_type maps onto the closest schema.org type. */
 const ARTICLE_TYPES: Record<string, string> = {
   blog: 'BlogPosting',
