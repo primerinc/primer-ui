@@ -11,9 +11,15 @@ import type { ResourceCard as ResourceCardData } from '../lib/resource-archive';
 
 interface Props {
   card: ResourceCardData;
+  /** 2 when no section heading sits between the grid and the page's h1 */
+  headingLevel?: 2 | 3;
+  /** The first row of a grid at the top of the page: its images are the
+   *  largest thing on screen, so they shouldn't wait for lazy loading. */
+  eager?: boolean;
 }
 
-const { card } = Astro.props;
+const { card, headingLevel = 3, eager = false } = Astro.props;
+const Title = headingLevel === 2 ? 'h2' : 'h3';
 
 const publishedLabel = card.publishedAt
   ? new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(card.publishedAt))
@@ -24,7 +30,7 @@ const publishedLabel = card.publishedAt
   <a href={card.href} class="resource-card__link">
     <div class="resource-card__media" data-blur-up style={card.image ? `background-image:url('${card.image.replace(/\/m\/[^/]+/, '/m/24x0')}/filters:blur(12)')` : undefined}>
       {card.image ? (
-        <img {...imageSize(card.image, 800, 600)} src={card.image} alt="" class="resource-card__img" loading="lazy" />
+        <img {...imageSize(card.image, 800, 600)} src={card.image} alt="" class="resource-card__img" loading={eager ? 'eager' : 'lazy'} />
       ) : (
         <div class="resource-card__img resource-card__img--placeholder" aria-hidden="true" />
       )}
@@ -34,7 +40,7 @@ const publishedLabel = card.publishedAt
         {card.categoryLabel}
         {card.featured && <span class="resource-card__featured">Featured</span>}
       </p>
-      <h3 class="resource-card__title">{card.title}</h3>
+      <Title class="resource-card__title">{card.title}</Title>
       {card.excerpt && <p class="resource-card__desc">{card.excerpt}</p>}
       {publishedLabel && <p class="resource-card__date">{publishedLabel}</p>}
     </div>

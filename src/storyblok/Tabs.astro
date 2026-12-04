@@ -93,7 +93,9 @@ const uid = `tabs-${blok._uid}`;
 </section>
 
 <script>
-  document.querySelectorAll('[data-tabs]').forEach((tabs) => {
+  import { onEachPage } from '../lib/on-each-page';
+
+  onEachPage('[data-tabs]', (tabs) => {
     const buttons = tabs.querySelectorAll<HTMLButtonElement>('[data-tab-btn]');
     const panels  = tabs.querySelectorAll<HTMLElement>('[data-tab-panel]');
 

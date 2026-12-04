@@ -13,11 +13,12 @@
  * counts, aria-label doesn't. The name still starts with the visible words,
  * so voice control can find it. From Forte #135.
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 
 const { blok, about } = Astro.props;
 
-const href = blok.link?.url || blok.link?.cached_url || '#';
+const href = linkHref(blok.link) || '#';
 const variant = blok.variant || 'primary';
 const generic = /^(read|learn|find out|see|view)( more)?$|^more$|^details$/i.test(String(blok.text ?? '').trim());
 const hiddenSuffix = generic && about ? `: ${about}` : '';

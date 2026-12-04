@@ -5,35 +5,47 @@
  * resources/index.astro, filtered to one resource_type. SSR (not
  * getStaticPaths) — this repo runs output: 'server' throughout, see
  * src/pages/[...slug].astro. Markup shared via ResourceArchive.astro.
+ *
+ * Astro sends every /resources/<one-segment> address here before
+ * [...slug].astro, including resource stories kept in Storyblok's resources/
+ * folder. Anything that isn't a category is rendered as that story instead.
  */
 import { contentVersion } from '../../lib/content-version';
 import { useStoryblokApi } from '@storyblok/astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ResourceArchive from '../../components/ResourceArchive.astro';
+import StoryPage from '../../components/StoryPage.astro';
 import { categoryBySlug, fetchResources } from '../../lib/resource-archive';
+import { loadStory } from '../../lib/load-story';
 
 const categorySlug = Astro.params.category || '';
 const category = categoryBySlug(categorySlug);
 
-if (!category) {
+const story = category ? undefined : await loadStory(Astro, `resources/${categorySlug}`);
+if (!category && !story) {
   return Astro.rewrite('/404');
 }
 
 const page = Number(Astro.url.searchParams.get('page') || '1');
 
-const api = useStoryblokApi();
-const { cards, total, perPage } = await fetchResources(api, { resourceType: category.resourceType, page, version: contentVersion(Astro.url) });
-const totalPages = Math.max(1, Math.ceil(total / perPage));
+const archive = category
+  ? await fetchResources(useStoryblokApi(), { resourceType: category.resourceType, page, version: contentVersion(Astro.url) })
+  : undefined;
+const totalPages = archive ? Math.max(1, Math.ceil(archive.total / archive.perPage)) : 1;
 ---
 
-<BaseLayout title={category.label} description={`${category.label} from our resource library.`}>
-  <ResourceArchive
-    headline={category.label}
-    cards={cards}
-    emptyLabel={`No ${category.label.toLowerCase()} published yet.`}
-    activeCategorySlug={category.slug}
-    basePath={`/resources/${category.slug}`}
-    page={page}
-    totalPages={totalPages}
-  />
-</BaseLayout>
+{story ? (
+  <StoryPage story={story} />
+) : category && archive && (
+  <BaseLayout title={category.label} description={`${category.label} from our resource library.`}>
+    <ResourceArchive
+      headline={category.label}
+      cards={archive.cards}
+      emptyLabel={`No ${category.label.toLowerCase()} published yet.`}
+      activeCategorySlug={category.slug}
+      basePath={`/resources/${category.slug}`}
+      page={page}
+      totalPages={totalPages}
+    />
+  </BaseLayout>
+)}

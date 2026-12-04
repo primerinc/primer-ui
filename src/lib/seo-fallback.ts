@@ -18,7 +18,14 @@ interface Blok {
   [key: string]: unknown;
 }
 
-const TEXT_FIELDS_BY_PRIORITY = ['subheadline', 'body', 'description', 'quote', 'text', 'tagline'];
+// `dek` is a post's summary (resource_header); `content` is a long-form body
+// (case_study_layout), e.g. a legal page whose hero has no subheadline.
+const TEXT_FIELDS_BY_PRIORITY = ['dek', 'subheadline', 'body', 'description', 'content', 'quote', 'text', 'tagline'];
+
+// Blocks whose copy describes the next step, not the page. A CTA banner's
+// sub is often the same sign-off line on every post, so it never becomes a
+// page's description.
+const SKIP_BLOCKS = ['cta_banner'];
 
 /** Flattens a Storyblok richtext doc's text nodes into plain text. */
 function richtextToPlainText(doc: unknown): string {
@@ -31,7 +38,7 @@ function richtextToPlainText(doc: unknown): string {
   return '';
 }
 
-function truncate(text: string, max = 155): string {
+export function truncate(text: string, max = 155): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= max) return clean;
   const cut = clean.slice(0, max);
@@ -40,6 +47,7 @@ function truncate(text: string, max = 155): string {
 
 export function deriveFallbackDescription(body: Blok[] | undefined): string | undefined {
   for (const blok of body ?? []) {
+    if (SKIP_BLOCKS.includes(String(blok.component))) continue;
     for (const field of TEXT_FIELDS_BY_PRIORITY) {
       const value = blok[field];
       if (typeof value === 'string' && value.trim()) return truncate(value);

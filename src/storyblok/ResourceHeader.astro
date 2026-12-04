@@ -11,6 +11,7 @@
  * hero is generic marketing chrome used across every content type, while
  * author/date/share metadata is specific to authored articles.
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 import { imageSize } from '../lib/storyblok-image';
 import { socialIcons } from '../lib/social-icons';
@@ -61,7 +62,7 @@ const formattedDate = blok.published_date
       {socialLinks.length > 0 && (
         <div class="resource-header__social">
           {socialLinks.map((s: any) => {
-            const href = s.url?.url || s.url?.cached_url || '#';
+            const href = linkHref(s.url) || '#';
             const platform = s.platform?.value ?? s.platform ?? '';
             const icon = socialIcons[platform.toLowerCase()] || '';
             return (

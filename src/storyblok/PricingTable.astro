@@ -10,6 +10,7 @@
  *                      cta_variant, highlighted, badge
  * pricing_feature fields: text, included
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 import type { SbBlokData } from '@storyblok/astro';
 
@@ -71,7 +72,7 @@ const annualLabel    = blok.toggle_label_annual  || 'Annual';
       {plans.map((plan) => {
         const href       = typeof plan.cta_url === 'string'
           ? plan.cta_url
-          : (plan.cta_url as any)?.cached_url ?? '#';
+          : linkHref(plan.cta_url as any) ?? '#';
         const btnVariant = plan.cta_variant || (plan.highlighted ? 'primary' : 'secondary');
 
         return (
@@ -128,7 +129,9 @@ const annualLabel    = blok.toggle_label_annual  || 'Annual';
 
 {toggleEnabled && (
   <script>
-    document.querySelectorAll('[data-pricing-toggle]').forEach((btn) => {
+    import { onEachPage } from '../lib/on-each-page';
+
+    onEachPage('[data-pricing-toggle]', (btn) => {
       const section = btn.closest('.pricing');
       if (!section) return;
 

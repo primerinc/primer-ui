@@ -1,0 +1,90 @@
+---
+/**
+ * Renders a page story (page, resource, campaign_page) with its SEO tags and
+ * structured data. Shared by [...slug].astro and resources/[category].astro;
+ * the story comes from lib/load-story.ts.
+ */
+import StoryblokComponent from '@storyblok/astro/StoryblokComponent.astro';
+import type { SbBlokData } from '@storyblok/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { article, parseCustomSchema, type SchemaNode } from '../lib/schema';
+import { deriveFallbackDescription, deriveFallbackImage, truncate } from '../lib/seo-fallback';
+import type { PageStory } from '../lib/load-story';
+
+interface Metatags {
+  title?: string;
+  description?: string;
+  og_image?: string;
+}
+
+interface SeoBlock extends SbBlokData {
+  metatags?: Metatags;
+  canonical_url?: string;
+  noindex?: boolean;
+  custom_schema?: string;
+}
+
+interface Props {
+  story: PageStory;
+}
+
+const { story } = Astro.props;
+
+const seo = story.content.seo?.[0] as SeoBlock | undefined;
+const metatags = seo?.metatags;
+
+// A page with no seo block filled in shouldn't ship an empty <meta
+// name="description">/og:image — fall back to whatever the page's own
+// body content actually says, same spirit as the title fallback below.
+const body = Array.isArray((story.content as { body?: unknown }).body)
+  ? ((story.content as { body?: unknown[] }).body as Record<string, unknown>[])
+  : undefined;
+// A post's card excerpt, where the space has one, is the summary its editor wrote
+const cardExcerpt = String((story.content as { card_excerpt?: string }).card_excerpt ?? '').trim();
+const description = metatags?.description || (cardExcerpt ? truncate(cardExcerpt) : undefined) || deriveFallbackDescription(body);
+const ogImage = metatags?.og_image || deriveFallbackImage(body);
+
+/**
+ * Structured data for this page, merged into the site-wide graph in BaseLayout.
+ *
+ * Only `resource` entries become an Article — a marketing or campaign page isn't
+ * an article, and claiming otherwise is the kind of thing that gets structured
+ * data ignored wholesale rather than rewarded.
+ */
+const origin = Astro.site?.origin ?? Astro.url.origin;
+const pageUrl = `${origin}${Astro.url.pathname}`;
+
+const schemaNodes = [
+  story.content.component === 'resource'
+    ? article({
+        origin,
+        url: pageUrl,
+        headline: String(story.content.title || story.name),
+        description,
+        image: ogImage,
+        // first_published_at is when it went live; published_at moves on each
+        // republish, which is exactly what dateModified should track.
+        datePublished: story.first_published_at ?? undefined,
+        dateModified: story.published_at ?? undefined,
+        resourceType: String(story.content.resource_type ?? ''),
+      })
+    : null,
+  // Editor-supplied JSON-LD for anything the system doesn't model.
+  parseCustomSchema(typeof seo?.custom_schema === 'string' ? seo.custom_schema : undefined),
+]
+  .flatMap((n) => (Array.isArray(n) ? n : [n]))
+  .filter((n): n is SchemaNode => Boolean(n));
+---
+
+<BaseLayout
+  title={metatags?.title || story.name}
+  description={description}
+  ogImage={ogImage}
+  noIndex={seo?.noindex || story.full_slug.startsWith('archive/')}
+  canonicalUrl={seo?.canonical_url}
+  hideNav={story.content.hide_nav}
+  hideFooter={story.content.hide_footer}
+  schemaNodes={schemaNodes}
+>
+  <StoryblokComponent blok={story.content} />
+</BaseLayout>

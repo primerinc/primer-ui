@@ -37,6 +37,8 @@ const bg = blok.background || 'secondary';
 </section>
 
 <script>
+  import { onEachPage } from '../lib/on-each-page';
+
   /**
    * Counts each stat up from 0 when its <li> reveals — hooks into
    * BaseLayout's existing scroll-reveal system (the 'reveal' event it
@@ -59,7 +61,7 @@ const bg = blok.background || 'secondary';
   // comes — numbers stuck at 0 in the editor instead of animating.
   const revealActive = document.documentElement.classList.contains('has-reveal');
 
-  document.querySelectorAll<HTMLElement>('[data-count-up]').forEach((numberEl) => {
+  onEachPage<HTMLElement>('[data-count-up]', (numberEl) => {
     const raw = numberEl.textContent?.trim() ?? '';
     const match = raw.match(/[\d,]*\.?\d+/);
     if (!match || reduceMotion || !revealActive) return; // no numeric run to animate, user opted out, or the reveal system isn't active — leave the server-rendered text as-is

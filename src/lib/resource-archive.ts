@@ -94,6 +94,8 @@ export async function fetchResources(
     sort_by: 'first_published_at:desc',
     per_page: PER_PAGE,
     page,
+    // Storyblok's archive/ folder holds retired posts: never listed
+    excluding_slugs: 'archive/*',
   };
   if (resourceType) {
     params.filter_query = { resource_type: { in: resourceType } };

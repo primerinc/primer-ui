@@ -48,7 +48,7 @@ const { headline, cards, emptyLabel, activeCategorySlug, basePath, page, totalPa
     {cards.length === 0 && <p class="resource-archive__empty">{emptyLabel}</p>}
 
     <ul class="resource-archive__list" role="list">
-      {cards.map((card) => <ResourceCard card={card} />)}
+      {cards.map((card, i) => <ResourceCard card={card} headingLevel={2} eager={i < 3} />)}
     </ul>
 
     {totalPages > 1 && (

@@ -1,4 +1,5 @@
 ---
+import { linkHref } from '../lib/storyblok-link';
 import { contentVersion } from '../lib/content-version';
 import '../../tokens/dist/tokens.css';
 import { ClientRouter } from 'astro:transitions';
@@ -132,7 +133,7 @@ const gtmSnippet = gtmContainerId
 const origin = Astro.site?.origin ?? Astro.url.origin;
 
 const sameAs = (footerBlok?.social_links ?? [])
-  .map((s: any) => s?.url?.url || s?.url?.cached_url)
+  .map((s: any) => linkHref(s?.url))
   .filter(Boolean);
 
 // A page that isn't an Article still says what it is and whose site it's on.
