@@ -5,6 +5,7 @@
  *
  * Fields: headline, subheadline, buttons (Blocks → button), background_image, image, layout
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 import { imageSize } from '../lib/storyblok-image';
 
@@ -37,7 +38,7 @@ const buttons = blok.buttons || [];
         <div class="hero__actions">
           {buttons.map((btn: any) => (
             <a
-              href={btn.link?.url || btn.link?.cached_url || '#'}
+              href={linkHref(btn.link) || '#'}
               class:list={['btn', `btn--${btn.variant || 'primary'}`]}
               {...storyblokEditable(btn)}
             >

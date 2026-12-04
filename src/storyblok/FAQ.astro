@@ -83,7 +83,7 @@ const uid = `faq-${blok._uid}`;
                 </svg>
               </button>
             </dt>
-            <dd class="faq__answer" id={answerId} role="region" aria-labelledby={btnId} data-faq-answer>
+            <dd class="faq__answer" id={answerId} data-faq-answer>
               <div class="faq__answer-inner">
                 <Fragment set:html={html} />
               </div>
@@ -100,7 +100,9 @@ const uid = `faq-${blok._uid}`;
 )}
 
 <script>
-  document.querySelectorAll('[data-faq-btn]').forEach(btn => {
+  import { onEachPage } from '../lib/on-each-page';
+
+  onEachPage('[data-faq-btn]', (btn) => {
     btn.addEventListener('click', () => {
       const expanded = btn.getAttribute('aria-expanded') === 'true';
       const answer   = document.getElementById(btn.getAttribute('aria-controls')!) as HTMLElement;
@@ -254,6 +256,15 @@ const uid = `faq-${blok._uid}`;
 
   .faq__answer-inner {
     overflow: hidden;
+    /* A closed answer is hidden from screen readers and the Tab key too, not
+       just squashed to no height; visibility waits for the close to finish */
+    visibility: hidden;
+    transition: visibility 0s linear var(--p-motion-base);
+  }
+
+  .faq__answer.is-open .faq__answer-inner {
+    visibility: visible;
+    transition-delay: 0s;
   }
 
   /* Rich text styles inside answer */

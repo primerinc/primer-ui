@@ -36,6 +36,9 @@ const logos: LogoItem[] = blok.logos ?? [];
 // build/SSR time, so this stays a fixed, generously-sized constant rather
 // than a formula tuned to one demo's logo count.
 const MARQUEE_REPEATS = 10;
+// The copies use the same image URLs, so loading them eagerly costs nothing.
+// Lazy loading left copies the marquee slides in (with a transform, not a
+// scroll) blank on wide screens.
 const marqueeLogos: LogoItem[] = Array.from({ length: MARQUEE_REPEATS }, () => logos).flat();
 
 function imgSrc(logo: LogoItem) {
@@ -55,11 +58,11 @@ function imgSrc(logo: LogoItem) {
           <li class="logo-bar__item">
             {logo.url && (
               <a href={logo.url} class="logo-bar__link" aria-label={logo.alt} tabindex={i >= logos.length ? -1 : 0}>
-                <img {...imageSize(logo.image?.filename, 200, 80)} src={imgSrc(logo)} alt={logo.alt ?? ''} class="logo-bar__img" loading="lazy" />
+                <img {...imageSize(logo.image?.filename, 200, 80)} src={imgSrc(logo)} alt={logo.alt ?? ''} class="logo-bar__img" loading="eager" />
               </a>
             )}
             {!logo.url && (
-              <img {...imageSize(logo.image?.filename, 200, 80)} src={imgSrc(logo)} alt={i < logos.length ? (logo.alt ?? '') : ''} class="logo-bar__img" loading="lazy" />
+              <img {...imageSize(logo.image?.filename, 200, 80)} src={imgSrc(logo)} alt={i < logos.length ? (logo.alt ?? '') : ''} class="logo-bar__img" loading="eager" />
             )}
           </li>
         ))}

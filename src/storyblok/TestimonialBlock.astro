@@ -125,12 +125,14 @@ const testimonials: TestimonialContent[] = rawItems
 
 {layout === 'carousel' && (
   <script>
+    import { onEachPage } from '../lib/on-each-page';
+
     // One <script> runs once for the whole page and wires up every carousel
     // section on it — several testimonial blocks can appear on one page.
     const ROTATE_MS = 5000;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    document.querySelectorAll<HTMLElement>('.testimonials--carousel').forEach((section) => {
+    onEachPage<HTMLElement>('.testimonials--carousel', (section) => {
       const track = section.querySelector<HTMLElement>('[data-testimonial-track]');
       const slides = Array.from(section.querySelectorAll<HTMLElement>('[data-testimonial-slide]'));
       const dots = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-testimonial-dot]'));

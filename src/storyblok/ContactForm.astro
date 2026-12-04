@@ -173,12 +173,16 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
           </div>
         </div>
 
+        <p class="contact__error" data-contact-error role="alert" hidden>
+          Sorry, that didn't send. Please check your connection and try again.
+        </p>
+
         <button type="submit" class="contact__submit" data-label={submitLabel}>
           {submitLabel}
         </button>
       </form>
 
-      <div class="contact__success" data-contact-success hidden>
+      <div class="contact__success" data-contact-success role="status" tabindex="-1" hidden>
         <div class="contact__success-icon" aria-hidden="true">
           <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10" />
@@ -193,9 +197,10 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
 </section>
 
 <script>
+  import { onEachPage } from '../lib/on-each-page';
   import { armSpamCheck, hubspotContext, looksLikeSpam } from '../lib/hubspot';
 
-  document.querySelectorAll('[data-contact-form]').forEach((form) => {
+  onEachPage('[data-contact-form]', (form) => {
     armSpamCheck(form as HTMLFormElement);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -210,6 +215,7 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
       const portalId = f.dataset.hsPortal;
       const formId   = f.dataset.hsForm;
 
+      f.querySelector<HTMLElement>('[data-contact-error]')?.setAttribute('hidden', '');
       const spam = looksLikeSpam(f);
       try {
         if (spam) {
@@ -264,10 +270,13 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
         if (success) {
           f.hidden = true;
           success.removeAttribute('hidden');
+          // The form is gone: move keyboard and screen reader users to the message
+          success.focus();
         }
       } catch {
         btn.disabled = false;
         btn.textContent = original;
+        f.querySelector<HTMLElement>('[data-contact-error]')?.removeAttribute('hidden');
       }
     });
   });
@@ -454,8 +463,21 @@ const useHubspot       = !!(hubspotPortalId && hubspotFormId);
   .contact__submit:hover  { opacity: 0.85; }
   .contact__submit:disabled { opacity: 0.5; cursor: not-allowed; }
 
-  /* Success state */
+  /* Error and success */
+  .contact__error[hidden] { display: none; }
+
+  .contact__error {
+    margin: 0;
+    font-size: var(--p-font-size-sm);
+    color: var(--p-color-text-danger);
+  }
+
   .contact__success[hidden] { display: none; }
+
+  .contact__success:focus-visible {
+    outline: var(--p-border-width-focus) solid var(--p-color-border-focus);
+    outline-offset: var(--p-border-width-focus);
+  }
 
   .contact__success {
     display: flex;

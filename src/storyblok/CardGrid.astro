@@ -6,6 +6,7 @@
  * Fields: eyebrow, headline, subheadline, cards (blocks → card_item), columns
  * card_item fields: image, eyebrow, title, description, cta_button (blocks → button, max 1)
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 import type { SbBlokData } from '@storyblok/astro';
 import { imageSize } from '../lib/storyblok-image';
@@ -42,7 +43,7 @@ const bg      = blok.background || 'primary';
           : null;
 
         const cta = card.cta_button?.[0];
-        const ctaHref = cta?.link?.url || cta?.link?.cached_url;
+        const ctaHref = linkHref(cta?.link);
 
         return (
           <li class="card" {...storyblokEditable(card)}>

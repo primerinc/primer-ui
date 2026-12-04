@@ -5,6 +5,7 @@
  *
  * Fields: eyebrow, headline, body, cta_button (Blocks → button, max 1), image, image_side
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 import { imageSize } from '../lib/storyblok-image';
 import Button from './Button.astro';
@@ -19,7 +20,7 @@ const imageUrl = blok.image?.filename
   : null;
 
 const cta = blok.cta_button?.[0];
-const ctaHref = cta?.link?.url || cta?.link?.cached_url;
+const ctaHref = linkHref(cta?.link);
 ---
 
 <section

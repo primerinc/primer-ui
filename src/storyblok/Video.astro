@@ -126,7 +126,9 @@ const hasHeader   = blok.eyebrow || blok.headline || blok.subheadline;
 </section>
 
 <script>
-  document.querySelectorAll<HTMLElement>('.video-block__yt-facade').forEach((facade) => {
+  import { onEachPage } from '../lib/on-each-page';
+
+  onEachPage<HTMLElement>('.video-block__yt-facade', (facade) => {
     function activate() {
       const embedUrl = facade.dataset.embedUrl;
       if (!embedUrl) return;

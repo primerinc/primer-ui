@@ -20,6 +20,7 @@
  * flips to right-aligned via JS if it would overflow the viewport's right
  * edge — see the `positionDropdown` script below.
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 import { imageSize } from '../lib/storyblok-image';
 
@@ -32,8 +33,8 @@ const navItems          = blok.nav_items || [];
 const ctaButtons        = blok.cta_button || [];
 const logoUrl           = blok.logo?.filename;
 const logoAlt           = blok.logo?.alt || 'Logo';
-const loginHref         = blok.login_link?.url || blok.login_link?.cached_url || '#';
-const announcementHref  = blok.announcement_link_url?.url || blok.announcement_link_url?.cached_url || null;
+const loginHref         = linkHref(blok.login_link) || '#';
+const announcementHref  = linkHref(blok.announcement_link_url) || null;
 ---
 
 {announcementOn && (
@@ -70,11 +71,11 @@ const announcementHref  = blok.announcement_link_url?.url || blok.announcement_l
         {navItems.map((item: any, i: number) => {
           const groups = item.dropdown_groups || [];
           const hasDropdown = groups.length > 0;
-          const itemHref = item.link?.url || item.link?.cached_url || null;
+          const itemHref = linkHref(item.link) || null;
           const panel = item.featured_panel?.[0];
           const panelImageUrl = panel?.image?.filename;
           const panelCta = panel?.cta_button?.[0];
-          const panelCtaHref = panelCta?.link?.url || panelCta?.link?.cached_url;
+          const panelCtaHref = linkHref(panelCta?.link);
           return (
             <li class:list={['site-nav__item', hasDropdown && 'site-nav__item--has-dropdown']} {...storyblokEditable(item)}>
               {hasDropdown ? (
@@ -99,7 +100,7 @@ const announcementHref  = blok.announcement_link_url?.url || blok.announcement_l
                             {group.heading && <p class="nav-group__heading">{group.heading}</p>}
                             <ul class="nav-group__list" role="list">
                               {links.map((link: any) => {
-                                const href = link.link?.url || link.link?.cached_url || '#';
+                                const href = linkHref(link.link) || '#';
                                 const iconUrl = link.icon?.filename;
                                 return (
                                   <li {...storyblokEditable(link)}>
@@ -161,7 +162,7 @@ const announcementHref  = blok.announcement_link_url?.url || blok.announcement_l
       )}
       {ctaButtons.map((btn: any) => (
         <a
-          href={btn.link?.url || btn.link?.cached_url || '#'}
+          href={linkHref(btn.link) || '#'}
           class:list={['btn', `btn--${btn.variant || 'primary'}`]}
           {...storyblokEditable(btn)}
         >
@@ -183,7 +184,7 @@ const announcementHref  = blok.announcement_link_url?.url || blok.announcement_l
       {navItems.map((item: any, i: number) => {
         const groups = item.dropdown_groups || [];
         const hasDropdown = groups.length > 0;
-        const itemHref = item.link?.url || item.link?.cached_url || null;
+        const itemHref = linkHref(item.link) || null;
         return (
           <li class="site-mobile-nav__item">
             {hasDropdown ? (
@@ -202,7 +203,7 @@ const announcementHref  = blok.announcement_link_url?.url || blok.announcement_l
                         {group.heading && <p class="nav-group__heading">{group.heading}</p>}
                         <ul class="nav-group__list" role="list">
                           {links.map((link: any) => {
-                            const href = link.link?.url || link.link?.cached_url || '#';
+                            const href = linkHref(link.link) || '#';
                             const iconUrl = link.icon?.filename;
                             return (
                               <li>
@@ -237,7 +238,7 @@ const announcementHref  = blok.announcement_link_url?.url || blok.announcement_l
       )}
       {ctaButtons.map((btn: any) => (
         <a
-          href={btn.link?.url || btn.link?.cached_url || '#'}
+          href={linkHref(btn.link) || '#'}
           class:list={['btn', `btn--${btn.variant || 'primary'}`]}
         >
           {btn.text}

@@ -75,7 +75,7 @@ const ready       = Boolean(portalId && formId);
           </p>
 
           <button type="submit" class="content-gate__submit">Unlock</button>
-          <p class="content-gate__error" data-gate-error hidden>
+          <p class="content-gate__error" data-gate-error role="alert" hidden>
             Something went wrong — please try again.
           </p>
         </form>
@@ -96,6 +96,8 @@ const ready       = Boolean(portalId && formId);
 )}
 
 <script>
+  import { onEachPage } from '../lib/on-each-page';
+
   /**
    * Submits the same way ContactForm.astro does — a plain form posting to
    * HubSpot's Forms API — rather than loading HubSpot's embed script. No new
@@ -103,7 +105,7 @@ const ready       = Boolean(portalId && formId);
    */
   import { armSpamCheck, hubspotContext, looksLikeSpam } from '../lib/hubspot';
 
-  document.querySelectorAll<HTMLFormElement>('[data-gate-form]').forEach((form) => {
+  onEachPage<HTMLFormElement>('[data-gate-form]', (form) => {
     armSpamCheck(form);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -154,7 +156,10 @@ const ready       = Boolean(portalId && formId);
         // No page reload and no dependency on a HubSpot redirect setting —
         // flip the attribute directly so the unlock is instant.
         gate.setAttribute('data-gate-state', 'unlocked');
-        gate.querySelector<HTMLElement>('.content-gate__body')?.removeAttribute('inert');
+        const unlocked = gate.querySelector<HTMLElement>('.content-gate__body');
+        unlocked?.removeAttribute('inert');
+        // The form is gone; put keyboard and screen reader users at the article
+        if (unlocked) { unlocked.tabIndex = -1; unlocked.focus({ preventScroll: true }); }
       } catch {
         if (errorEl) errorEl.removeAttribute('hidden');
         btn.disabled = false;

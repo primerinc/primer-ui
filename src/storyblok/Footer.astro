@@ -6,6 +6,7 @@
  * Fields: logo, tagline, columns (→ footer_column), social_links (→ social_link),
  *         newsletter_enabled, newsletter_heading, copyright, legal_links (→ nav_link)
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 import { imageSize } from '../lib/storyblok-image';
 import { socialIcons } from '../lib/social-icons';
@@ -37,7 +38,7 @@ const newsletterOn     = blok.newsletter_enabled ?? false;
         {socialLinks.length > 0 && (
           <div class="site-footer__social">
             {socialLinks.map((s: any) => {
-              const href = s.url?.url || s.url?.cached_url || '#';
+              const href = linkHref(s.url) || '#';
               const platform = s.platform?.value ?? s.platform ?? '';
               const icon = socialIcons[platform.toLowerCase()] || '';
               return (
@@ -64,7 +65,7 @@ const newsletterOn     = blok.newsletter_enabled ?? false;
               {col.heading && <p class="footer-col__heading">{col.heading}</p>}
               <ul class="footer-col__list" role="list">
                 {links.map((link: any) => {
-                  const href = link.link?.url || link.link?.cached_url || '#';
+                  const href = linkHref(link.link) || '#';
                   return (
                     <li {...storyblokEditable(link)}>
                       <a href={href} class="footer-col__link">{link.label}</a>
@@ -100,7 +101,7 @@ const newsletterOn     = blok.newsletter_enabled ?? false;
       {legalLinks.length > 0 && (
         <ul class="site-footer__legal" role="list">
           {legalLinks.map((link: any) => {
-            const href = link.link?.url || link.link?.cached_url || '#';
+            const href = linkHref(link.link) || '#';
             return (
               <li {...storyblokEditable(link)}>
                 <a href={href} class="site-footer__legal-link">{link.label}</a>

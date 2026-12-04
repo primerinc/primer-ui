@@ -5,6 +5,7 @@
  *
  * Fields: headline, subheadline, buttons (Blocks → button), background_style
  */
+import { linkHref } from '../lib/storyblok-link';
 import { storyblokEditable } from '@storyblok/astro';
 
 const { blok } = Astro.props;
@@ -24,7 +25,7 @@ const buttons   = blok.buttons || [];
       <div class="cta-banner__actions">
         {buttons.map((btn: any) => (
           <a
-            href={btn.link?.url || btn.link?.cached_url || '#'}
+            href={linkHref(btn.link) || '#'}
             class="cta-banner__btn"
             {...storyblokEditable(btn)}
           >
