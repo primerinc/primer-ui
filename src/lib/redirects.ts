@@ -102,7 +102,13 @@ async function rules(): Promise<Rules> {
     .catch((e) => {
       // A Storyblok hiccup must never take the site down: keep the last list.
       console.warn('[redirects] could not load the Redirects datasource:', e?.message ?? e);
-      return cache ?? { at: Date.now(), exact: new Map<string, string>(), prefixes: [], ids: new Map<string, string>() };
+      // Try again in 5 seconds, not a minute: the very first request after a
+      // cold start can arrive before the Storyblok client is set up, and
+      // caching that empty list meant a minute with no redirects.
+      const retry = Date.now() - TTL_MS + 5_000;
+      return cache
+        ? { ...cache, at: retry }
+        : { at: retry, exact: new Map<string, string>(), prefixes: [], ids: new Map<string, string>() };
     })
     .finally(() => { pending = null; });
   cache = await pending;
